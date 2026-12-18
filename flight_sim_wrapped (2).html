@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flight Sim Wrapped</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Theme Variables */
+  :root {
+    --fg: #1f1636;
+    --mut: #62557f;
+    --acc: #7a3fb8;
+    --gold: #a8700a;
+    --gold2: #e0a52d;
+    --l1: 95%;
+    --l2: 86%;
+    --card2: rgba(255, 255, 255, 0.78);
+    --card-border: rgba(255, 255, 255, 0.65);
+    --line: rgba(36, 26, 58, 0.2);
+    --card: rgba(36, 26, 58, 0.06);
+    --shadow: 0 24px 60px -16px rgba(36, 26, 58, 0.18), 0 0 0 1px rgba(36, 26, 58, 0.05);
+    --modal-bg: #ffffff;
+    --modal-fg: #1f1636;
+    --modal-mut: #62557f;
+    --input-bg: #f6f3fb;
+    --input-border: rgba(36, 26, 58, 0.2);
+    --bg-base: #efe9fa;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --fg: #f6f0fd;
+      --mut: #bbaad9;
+      --acc: #c79bf0;
+      --gold: #f0b94d;
+      --gold2: #ffe5a8;
+      --l1: 16%;
+      --l2: 7%;
+      --card2: rgba(26, 18, 46, 0.68);
+      --card-border: rgba(255, 255, 255, 0.12);
+      --line: rgba(255, 255, 255, 0.2);
+      --card: rgba(255, 255, 255, 0.08);
+      --shadow: 0 30px 70px -16px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      --modal-bg: hsl(270 34% 13%);
+      --modal-fg: #f6f0fd;
+      --modal-mut: #bbaad9;
+      --input-bg: #0c071b;
+      --input-border: rgba(185, 169, 214, 0.35);
+      --bg-base: #100921;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --fg: #f6f0fd;
+    --mut: #bbaad9;
+    --acc: #c79bf0;
+    --gold: #f0b94d;
+    --gold2: #ffe5a8;
+    --l1: 16%;
+    --l2: 7%;
+    --card2: rgba(26, 18, 46, 0.68);
+    --card-border: rgba(255, 255, 255, 0.12);
+    --line: rgba(255, 255, 255, 0.2);
+    --card: rgba(255, 255, 255, 0.08);
+    --shadow: 0 30px 70px -16px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    --modal-bg: hsl(270 34% 13%);
+    --modal-fg: #f6f0fd;
+    --modal-mut: #bbaad9;
+    --input-bg: #0c071b;
+    --input-border: rgba(185, 169, 214, 0.35);
+    --bg-base: #100921;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    background: var(--bg-base);
+    color: var(--fg);
+    font-family: "Poppins", "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+
+  /* Main Stage & Dynamic Orbital Background */
+  #stage {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background:
+      radial-gradient(95% 65% at 88% 4%, hsl(calc(var(--h, 270) + 48) 78% 46% / 0.32), transparent 62%),
+      radial-gradient(80% 55% at 10% 92%, hsl(calc(var(--h, 270) - 25) 75% 42% / 0.22), transparent 58%),
+      linear-gradient(165deg, hsl(var(--h, 270) 52% var(--l1)), hsl(calc(var(--h, 270) + 32) 48% var(--l2)));
+    transition: background 0.65s ease;
+  }
+
+  #stage::before,
+  #stage::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 76%;
+    border-radius: 50%;
+    border: 1.5px dashed var(--line);
+    pointer-events: none;
+    transform-origin: center center;
+  }
+
+  #stage::before {
+    width: 148vmax;
+    height: 148vmax;
+    opacity: 0.45;
+    animation: orbitSlow 90s linear infinite;
+  }
+
+  #stage::after {
+    width: 96vmax;
+    height: 96vmax;
+    opacity: 0.32;
+    animation: orbitRev 65s linear infinite;
+  }
+
+  @keyframes orbitSlow {
+    0% { transform: translate(-50%, -50%) rotate(0deg) scale(1); }
+    50% { transform: translate(-50%, -50%) rotate(180deg) scale(1.03); }
+    100% { transform: translate(-50%, -50%) rotate(360deg) scale(1); }
+  }
+
+  @keyframes orbitRev {
+    0% { transform: translate(-50%, -50%) rotate(360deg) scale(1); }
+    50% { transform: translate(-50%, -50%) rotate(180deg) scale(0.97); }
+    100% { transform: translate(-50%, -50%) rotate(0deg) scale(1); }
+  }
+
+  /* Header */
+  .hd {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 16px 18px 10px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .brand-logo {
+    height: 40px;
+    max-width: min(240px, 55vw);
+    width: auto;
+    object-fit: contain;
+    display: block;
+  }
+
+  .hd-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .icon-btn,
+  #add {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--fg);
+    border-radius: 999px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+
+  #add {
+    padding: 8px 14px;
+    white-space: nowrap;
+  }
+
+  .icon-btn:hover,
+  #add:hover {
+    background: var(--card2);
+    border-color: var(--gold);
+    transform: translateY(-1px);
+  }
+
+  .icon-btn:active,
+  #add:active {
+    transform: scale(0.95);
+  }
+
+  /* Clickable Progress Bar */
+  #prog {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 2px 18px 0;
+  }
+
+  .seg {
+    flex: 1;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+
+  .seg i {
+    display: block;
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--card);
+    overflow: hidden;
+    position: relative;
+    transition: height 0.2s ease;
+  }
+
+  .seg:hover i {
+    height: 6px;
+  }
+
+  .seg i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--gold), var(--gold2));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .seg.on i::after {
+    transform: scaleX(1);
+  }
+
+  /* Card Wrapper + Desktop Floating Arrows */
+  .deck {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 14px 16px 22px;
+    gap: 16px;
+  }
+
+  .nav-arrow {
+    display: none;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--card2);
+    color: var(--fg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.25);
+    transition: transform 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+  }
+
+  @media (min-width: 680px) {
+    .nav-arrow {
+      display: flex;
+    }
+  }
+
+  .nav-arrow:hover:not(:disabled) {
+    border-color: var(--gold);
+    transform: scale(1.06);
+  }
+
+  .nav-arrow:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+
+  .nav-arrow:disabled {
+    opacity: 0.28;
+    cursor: default;
+  }
+
+  /* Boarding-Pass Ticket Card */
+  #slide {
+    position: relative;
+    flex: 1;
+    height: 100%;
+    max-width: 510px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--card2);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    border-radius: 26px;
+    border: 1px solid var(--card-border);
+    box-shadow: var(--shadow);
+    -webkit-mask:
+      radial-gradient(circle 13px at 0 calc(100% - 66px), #0000 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 13px at 100% calc(100% - 66px), #0000 97%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle 13px at 0 calc(100% - 66px), #0000 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 13px at 100% calc(100% - 66px), #0000 97%, #000) right / 51% 100% no-repeat;
+  }
+
+  .main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    padding: 28px 28px 20px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .main::-webkit-scrollbar {
+    display: none;
+  }
+
+  .slide-in {
+    animation: fadeSlideUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes fadeSlideUp {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .foot {
+    flex: 0 0 66px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    border-top: 2px dashed var(--line);
+    color: var(--mut);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .foot b {
+    color: var(--fg);
+    font-weight: 700;
+  }
+
+  /* Typography & Hero Elements */
+  .plane-badge {
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, var(--gold2), var(--gold));
+    color: #1a1033;
+    box-shadow: 0 12px 26px -8px rgba(217, 160, 46, 0.5);
+    margin-bottom: 4px;
+  }
+
+  .k {
+    color: var(--mut);
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 0;
+  }
+
+  .big {
+    font-size: clamp(54px, 16vw, 94px);
+    line-height: 0.98;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: -0.03em;
+    background: linear-gradient(180deg, var(--gold2), var(--gold));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .mid {
+    font-size: clamp(28px, 8vw, 46px);
+    line-height: 1.08;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+
+  .sub {
+    font-size: 17px;
+    line-height: 1.45;
+    margin: 0;
+    color: var(--fg);
+  }
+
+  .sub b {
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .pill b {
+    color: var(--gold);
+  }
+
+  .hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--mut);
+    font-size: 13px;
+    font-weight: 500;
+    margin-top: 6px;
+  }
+
+  /* Enhanced Horizontal Bar Charts */
+  .bars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 9.2em) 1fr auto;
+    gap: 10px;
+    align-items: center;
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .row span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .row .val {
+    background: var(--card);
+    border: 1px solid var(--line);
+    color: var(--fg);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    min-width: 2.8em;
+    text-align: center;
+  }
+
+  .row:first-child .val {
+    background: linear-gradient(135deg, var(--gold2), var(--gold));
+    color: #1a1033;
+    border-color: transparent;
+  }
+
+  .bar {
+    height: 12px;
+    background: var(--card);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .bar i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--acc), hsl(calc(var(--h, 270) + 25) 75% 65%));
+    transform-origin: left;
+    animation: growBar 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .row:nth-child(2) .bar i { animation-delay: 0.06s; }
+  .row:nth-child(3) .bar i { animation-delay: 0.12s; }
+  .row:nth-child(4) .bar i { animation-delay: 0.18s; }
+  .row:nth-child(5) .bar i { animation-delay: 0.24s; }
+
+  .row:first-child .bar i {
+    background: linear-gradient(90deg, var(--gold), var(--gold2));
+  }
+
+  @keyframes growBar {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  /* Summary 2x3 Grid & Longest Flight Card */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .grid div {
+    background: var(--card);
+    border: 1px solid var(--line);
+    padding: 12px 14px;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .grid b {
+    display: block;
+    font-size: clamp(20px, 5vw, 25px);
+    line-height: 1.15;
+    color: var(--gold);
+    font-weight: 800;
+  }
+
+  .grid small {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--mut);
+    font-weight: 500;
+  }
+
+  .long {
+    background: linear-gradient(135deg, rgba(240, 185, 77, 0.16), rgba(199, 155, 240, 0.1));
+    border: 1px solid var(--gold);
+    padding: 14px 16px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .long small {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--mut);
+  }
+
+  .long b {
+    font-size: 28px;
+    line-height: 1.1;
+    color: var(--gold);
+    font-weight: 800;
+  }
+
+  .long span {
+    font-size: 13px;
+    line-height: 1.38;
+    color: var(--fg);
+  }
+
+  /* Modal Overlay */
+  #ov {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 5, 22, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 16px;
+  }
+
+  #ov.on {
+    display: flex;
+    animation: fadeIn 0.2s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  #box {
+    background: var(--modal-bg);
+    color: var(--modal-fg);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 24px;
+    width: min(520px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.6);
+  }
+
+  #box h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+  }
+
+  #box p {
+    margin: 0;
+    color: var(--modal-mut);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  #box textarea {
+    height: 165px;
+    width: 100%;
+    background: var(--input-bg);
+    color: var(--modal-fg);
+    border: 1px solid var(--input-border);
+    border-radius: 14px;
+    padding: 12px;
+    font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: vertical;
+  }
+
+  #box textarea:focus {
+    outline: 2px solid var(--gold);
+    border-color: transparent;
+  }
+
+  #msg {
+    min-height: 1.2em;
+    font-weight: 600;
+    color: var(--gold) !important;
+  }
+
+  .modal-btns {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
+
+  #box button {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--input-border);
+    background: transparent;
+    color: var(--modal-fg);
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+
+  #box button:hover {
+    opacity: 0.9;
+  }
+
+  #box button:active {
+    transform: scale(0.96);
+  }
+
+  #box button.go {
+    background: linear-gradient(135deg, var(--gold2), var(--gold));
+    color: #1a1033;
+    border-color: transparent;
+    font-weight: 700;
+  }
+
+  button:focus-visible {
+    outline: 3px solid var(--acc);
+    outline-offset: 2px;
+  }
+
+  @media (max-height: 660px) {
+    .main {
+      gap: 9px;
+      padding: 18px 22px 12px;
+    }
+    .sub, .row {
+      font-size: 14px;
+    }
+    .grid div {
+      padding: 9px 11px;
+    }
+    .long {
+      padding: 10px 13px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar i, .slide-in, #stage::before, #stage::after {
+      animation: none !important;
+    }
+    #stage, .seg i::after {
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header class="hd">
+    <div class="brand">
+      <img
+        class="brand-logo"
+        src="https://images.vasystem.org/JS-VbREPM3tJNcOHMItk28cEmQGS_BVAhSOd9NRmAUY/rt:fill/g:sm/el:1/aHR0cHM6Ly9pbWFnZXMtc3RvcmFnZS52YXN5c3RlbS5vcmcvc3RhcmFsbGlhbmNldmlydHVhbC82ZC80MS82ZDQxNjgxNmEwNDQxZWMwMTRkY2JjNGNiNTBkNzc1Njg1Y2Y0YTQw"
+        alt="Star Alliance Virtual"
+        onerror="this.style.display='none';this.nextElementSibling.style.display='block';"
+      >
+      <span style="display:none;font-weight:800;font-size:16px;line-height:1.1;">Star Alliance Virtual</span>
+    </div>
+    <div class="hd-actions">
+      <button class="icon-btn" id="themeBtn" title="Toggle Light/Dark theme" aria-label="Toggle theme"></button>
+      <button id="add">Add flights</button>
+    </div>
+  </header>
+
+  <nav id="prog" aria-label="Slide progress"></nav>
+
+  <main class="deck">
+    <button class="nav-arrow" id="prevBtn" aria-label="Previous slide">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+
+    <div id="slide" role="region" aria-live="polite"></div>
+
+    <button class="nav-arrow" id="nextBtn" aria-label="Next slide">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+  </main>
+</div>
+
+<div id="ov" role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+  <div id="box">
+    <h2 id="ovTitle">Add flights</h2>
+    <p>On your flights page, select the table, copy it and paste it here. Flights you have already added are skipped automatically.</p>
+    <textarea id="ta" placeholder="Paste the flights table here"></textarea>
+    <p id="msg"></p>
+    <div class="modal-btns">
+      <button class="go" id="go">Add to my Wrapped</button>
+      <button id="rs">Remove added flights</button>
+      <button id="cl">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var KEY='sav-wrapped-added-v1';
+var THEME_KEY='sav-wrapped-theme-v1';
+var AP="VTBS:13.69,100.75;EDDM:48.354,11.786;RJFF:33.585,130.451;VAAH:23.078,72.626;RCKH:22.577,120.35;OPIS:33.549,72.826;RJCC:42.775,141.692;WSSS:1.359,103.989;VHHH:22.309,113.915;RJTT:35.549,139.78;RJAA:35.765,140.386;RJBB:34.427,135.244;RJGG:34.858,136.805;RKSI:37.469,126.451;RKPK:35.179,128.938;RCTP:25.078,121.233;EGLL:51.47,-0.454;EDDF:50.033,8.571;LSZH:47.458,8.548;KJFK:40.64,-73.779;KLAX:33.942,-118.408;KSFO:37.619,-122.375;KORD:41.978,-87.905;KEWR:40.693,-74.169;KIAD:38.944,-77.456;KIAH:29.984,-95.341;KDEN:39.862,-104.673;KSEA:47.45,-122.309;CYYZ:43.677,-79.631;CYVR:49.195,-123.184;OMDB:25.253,55.366;LTFM:41.275,28.752;WIII:-6.126,106.656;WADD:-8.748,115.167;WMKK:2.746,101.71;VIDP:28.556,77.1;VABB:19.089,72.868;YSSY:-33.946,151.177;NZAA:-37.008,174.792;FAOR:-26.139,28.246;HECA:30.122,31.406;LOWW:48.11,16.57;EKCH:55.618,12.656;ESSA:59.652,17.919;EFHK:60.317,24.963;LFPG:49.01,2.548;EBBR:50.901,4.484;LEMD:40.472,-3.563;LIRF:41.8,12.239;LPPT:38.774,-9.134;EPWA:52.166,20.967;RPLL:14.509,121.02;VVTS:10.819,106.652;VDPP:11.547,104.844;VLVT:17.988,102.563;VTSP:8.113,98.317;VTCC:18.767,98.963;VTSM:9.548,100.062;VCBI:7.18,79.884;VRMM:4.192,73.529;ZBAA:40.08,116.585;ZSPD:31.144,121.808;ZGGG:23.392,113.299;ROAH:26.196,127.646;VTBD:13.913,100.607;VTSS:6.933,100.393;VTSB:9.133,99.136;VTSG:8.099,98.987;VTUD:17.386,102.788;VTUK:16.466,102.784;VTUU:15.251,104.87;VTCT:19.952,99.883;VTPH:12.636,99.952;VTBU:12.68,101.005;VTSE:10.711,99.362;VTSF:8.539,99.944;VTPP:16.783,100.279;VTUQ:14.949,102.314;VTST:7.509,99.616;VTSR:9.778,98.585;VTUW:17.384,104.643;VTUL:17.439,101.722;VTPM:16.7,98.545;VTCN:18.808,100.784;VTCL:18.271,99.504;ZUUU:30.578,103.947;ZPPP:25.102,102.929;ZSAM:24.544,118.128;ZBTJ:39.124,117.346;ZSQD:36.266,120.374;ZSNJ:31.742,118.862;ZGSZ:22.639,113.811;ZSHC:30.229,120.434;ZGKL:25.218,110.039;ZJHK:19.935,110.459;ZHCC:34.52,113.841;ZHHH:30.784,114.208;ZUCK:29.719,106.642;ZLXY:34.447,108.752;ZGHA:28.189,113.22;ZSJN:36.857,117.216;ZYHB:45.623,126.25;RKPC:33.511,126.493;VVNB:21.221,105.807;VVDN:16.044,108.199;VDSR:13.41,103.813;VYYY:16.907,96.133;VYMD:21.702,95.978;VLLB:19.898,102.161;VOBL:13.199,77.706;VOMM:12.99,80.169;VOHS:17.24,78.429;VECC:22.655,88.447;VOCI:10.152,76.402;VOTV:8.482,76.92;VOCB:11.03,77.044;VOVZ:17.721,83.224;VIAR:31.71,74.797;VIJP:26.824,75.812;VOTR:10.765,78.709;VGHS:23.843,90.398;VNKT:27.696,85.359;OPKC:24.907,67.161;OPLA:31.521,74.404;WARR:-7.38,112.787;WIMM:3.642,98.885;RPVM:10.307,123.979;WBKK:5.938,116.051;WMKP:5.297,100.277;WBGG:1.487,110.347;WBSB:4.944,114.928;YMML:-37.673,144.843;YBBN:-27.384,153.118;YPPH:-31.94,115.967;YPAD:-34.945,138.531;YBCS:-16.886,145.755;YBCG:-28.164,153.505;YPDN:-12.415,130.877;NZCH:-43.489,172.532;PHNL:21.318,-157.922;EGCC:53.354,-2.275;EHAM:52.309,4.764;LIMC:45.63,8.723;LEBL:41.297,2.078;LGAV:37.936,23.945;ENGM:60.194,11.1;UUEE:55.973,37.415;OTHH:25.273,51.608;FACT:-33.965,18.602;FALE:-29.614,31.12;SBGR:-23.435,-46.473;ZGNN:22.608,108.172;WMKL:6.33,99.729;WALL:-1.268,116.894;WMKI:4.568,101.092;WMKJ:1.641,103.67;WMKC:6.167,102.293;WMKD:3.775,103.209;WMKN:5.383,103.107;WMSA:3.13,101.549;WBGB:3.124,113.021;WBGR:4.322,113.987;WBGS:2.262,111.985;WAMM:1.549,124.926;WAAA:-5.062,119.554;WIPP:-2.898,104.7;WIBB:0.461,101.445;WIPT:-0.787,100.281;WAOO:-3.442,114.763;WARQ:-7.516,110.757;WAHI:-7.9,110.057;WADL:-8.757,116.277;LFBO:43.629,1.364;WAHS:-6.971,110.375;EDHI:53.535,9.835;UTAA:37.987,58.361";
+var NM="VTBS:Bangkok Suvarnabhumi;EDDM:Munich;RJFF:Fukuoka;VAAH:Ahmedabad;RCKH:Kaohsiung;OPIS:Islamabad;RJCC:Sapporo New Chitose;WSSS:Singapore Changi;ZGNN:Nanning Wuxu;LGAV:Athens;VNKT:Kathmandu Tribhuvan;ZPPP:Kunming Changshui;ZLXY:Xi'an Xianyang;RJAA:Tokyo Narita;KLAX:Los Angeles;EHAM:Amsterdam Schiphol;WMKL:Langkawi;WALL:Balikpapan Sepinggan;NZAA:Auckland;WIII:Jakarta Soekarno-Hatta;WMKI:Ipoh;EKCH:Copenhagen;YPAD:Adelaide;YPDN:Darwin;RKPK:Busan Gimhae;WMKP:Penang;WBSB:Brunei;ZGGG:Guangzhou Baiyun;ZBAA:Beijing Capital;VGHS:Dhaka Hazrat Shahjalal;YMML:Melbourne;VTSS:Hat Yai;VTUK:Khon Kaen;VTUD:Udon Thani;VVNB:Hanoi Noi Bai;VOMM:Chennai;VTCT:Chiang Rai;VHHH:Hong Kong;VTUU:Ubon Ratchathani;VOBL:Bengaluru;RJTT:Tokyo Haneda;ZSPD:Shanghai Pudong;YPPH:Perth;VECC:Kolkata;ENGM:Oslo Gardermoen;EBBR:Brussels;WARR:Surabaya Juanda;ROAH:Okinawa Naha;VIAR:Amritsar;LFBO:Toulouse Blagnac;YSSY:Sydney;WAHS:Semarang;LOWW:Vienna;LEBL:Barcelona El Prat;NZCH:Christchurch;YBBN:Brisbane;LSZH:Zurich;WADD:Bali Ngurah Rai;WMKK:Kuala Lumpur;VTSG:Krabi;VABB:Mumbai;VVTS:Ho Chi Minh City Tan Son Nhat;RJBB:Osaka Kansai;LTFM:Istanbul;EDDF:Frankfurt;KJFK:New York JFK;LIRF:Rome Fiumicino;RKPC:Jeju;EGLL:London Heathrow;RKSI:Seoul Incheon;RPLL:Manila Ninoy Aquino;VTSP:Phuket;VTCC:Chiang Mai;VIDP:Delhi;RCTP:Taipei Taoyuan;EDHI:Hamburg Finkenwerder;UTAA:Ashgabat;KSFO:San Francisco;KORD:Chicago O'Hare;KEWR:Newark;KSEA:Seattle;OMDB:Dubai;LFPG:Paris Charles de Gaulle;EGCC:Manchester;FAOR:Johannesburg;FACT:Cape Town;VRMM:Male;VCBI:Colombo;WIMM:Medan Kualanamu;WBKK:Kota Kinabalu;RPVM:Cebu;VDPP:Phnom Penh;VDSR:Siem Reap;VLVT:Vientiane;VYYY:Yangon;VTBD:Bangkok Don Mueang;VTSB:Surat Thani;VOHS:Hyderabad;VOCI:Kochi;VOTV:Trivandrum;WBGG:Kuching";
+var NAMES={};NM.split(';').forEach(function(s){var i=s.indexOf(':');NAMES[s.slice(0,i)]=s.slice(i+1)});
+var COORD={};AP.split(';').forEach(function(s){var p=s.split(':'),c=p[1].split(',');COORD[p[0]]=[+c[0],+c[1]]});
+var AIRLINES={THA:'Thai Airways',SIA:'Singapore Airlines',UAL:'United Airlines',DLH:'Lufthansa',ANA:'All Nippon Airways',ACA:'Air Canada',SWR:'Swiss',AUA:'Austrian',TAP:'TAP Air Portugal',THY:'Turkish Airlines',ETH:'Ethiopian Airlines',EVA:'EVA Air',AIC:'Air India',CCA:'Air China',AAR:'Asiana Airlines',LOT:'LOT Polish Airlines',SAS:'SAS',AEE:'Aegean Airlines',CMP:'Copa Airlines',ANZ:'Air New Zealand',SAA:'South African Airways',MSR:'EgyptAir',AVA:'Avianca',BEL:'Brussels Airlines',CTN:'Croatia Airlines',SZS:'Star Alliance Virtual',TGW:'Scoot',TR:'Scoot',SQ:'Singapore Airlines',TG:'Thai Airways'};
+var A350='Airbus A350-941',A330='Airbus A330-343',A320='Airbus A320-232(WL)',B789='Boeing 787-9 Dreamliner',A20N='Airbus A320-271N',B788='Boeing 787-8 Dreamliner',B738='Boeing 737-8 MAX',B77W='Boeing 777-312(ER)',E190='Embraer E190-E2',B78X='Boeing 787-10 Dreamliner',B77W='Boeing 777-3D7(ER)',A388='Airbus A380-841',A21N='Airbus A321-271NX',A21X='Airbus A321-251NX',B744F='Boeing 747-412F',A35U='Airbus A350-941ULR';
+var SEED=[
+['THA925','HS-THB',A350,'MUC/EDDM','BKK/VTBS',545,100,11985,''],
+['THA924','HS-THB',A350,'BKK/VTBS','MUC/EDDM',702,95,14231,''],
+['THA649','HS-TEN',A330,'FUK/RJFF','BKK/VTBS',304,100,9100,''],
+['THA648','HS-TEN',A330,'BKK/VTBS','FUK/RJFF',259,100,6233,''],
+['THA344','HS-TXE',A320,'AMD/VAAH','BKK/VTBS',216,100,6754,''],
+['THA343','HS-TXE',A320,'BKK/VTBS','AMD/VAAH',272,100,6658,''],
+['THA631','HS-TXE',A320,'KHH/RCKH','BKK/VTBS',192,100,6315,''],
+['THA630','HS-TXE',A320,'BKK/VTBS','KHH/RCKH',183,100,4836,''],
+['THA350','HS-THZ',A350,'ISB/OPIS','BKK/VTBS',233,100,7328,''],
+['THA349','HS-THZ',A350,'BKK/VTBS','ISB/OPIS',301,100,7220,''],
+['THA671','HS-TWC',B789,'CTS/RJCC','BKK/VTBS',430,100,12259,''],
+['THA670','HS-TWC',B789,'BKK/VTBS','CTS/RJCC',332,100,7840,''],
+['THA414','HS-TXE',A320,'SIN/WSSS','BKK/VTBS',116,100,3538,''],
+['TGW115','9V-TNC',A20N,'NNG/ZGNN','SIN/WSSS',207,100,6390,''],
+['TGW114','9V-TNC',A20N,'SIN/WSSS','NNG/ZGNN',209,100,5362,''],
+['TGW51','9V-OFI',B788,'ATH/LGAV','SIN/WSSS',598,100,16419,''],
+['TGW50','9V-OFI',B788,'SIN/WSSS','ATH/LGAV',694,100,15098,''],
+['SIA441','9V-MBN',B738,'KTM/VNKT','SIN/WSSS',260,100,8006,''],
+['SIA442','9V-MBN',B738,'SIN/WSSS','KTM/VNKT',282,95,5817,''],
+['TGW161','9V-TNC',A20N,'KMG/ZPPP','SIN/WSSS',216,100,6771,''],
+['TGW160','9V-TNC',A20N,'SIN/WSSS','KMG/ZPPP',224,100,5566,''],
+['TGW135','9V-TNC',A20N,'XIY/ZLXY','SIN/WSSS',303,100,9096,''],
+['TGW134','9V-TNC',A20N,'SIN/WSSS','XIY/ZLXY',301,100,7223,''],
+['SIA11','9V-SWM',B77W,'NRT/RJAA','SIN/WSSS',391,100,9027,''],
+['SIA11','9V-SWM',B77W,'LAX/KLAX','NRT/RJAA',679,100,14793,''],
+['SIA12','9V-SWM',B77W,'NRT/RJAA','LAX/KLAX',533,100,11860,''],
+['SIA12','9V-SWM',B77W,'SIN/WSSS','NRT/RJAA',375,100,8712,''],
+['SIA323','9V-SWM',B77W,'AMS/EHAM','SIN/WSSS',716,100,19403,''],
+['SIA324','9V-SWM',B77W,'SIN/WSSS','AMS/EHAM',771,100,16497,''],
+['TGW477','9V-TNC',A20N,'LGK/WMKL','SIN/WSSS',67,100,3181,''],
+['TGW476','9V-TNC',A20N,'SIN/WSSS','LGK/WMKL',65,100,2418,''],
+['TGW223','9V-THI',E190,'BPN/WALL','SIN/WSSS',119,99,4449,''],
+['TGW222','9V-THI',E190,'SIN/WSSS','BPN/WALL',126,100,3737,''],
+['SIA286','9V-SWM',B77W,'AKL/NZAA','SIN/WSSS',592,100,16080,''],
+['SIA285','9V-SWM',B77W,'SIN/WSSS','AKL/NZAA',557,100,12344,''],
+['SIA953','9V-SWM',B77W,'CGK/WIII','SIN/WSSS',76,100,2949,''],
+['SIA950','9V-SWM',B77W,'SIN/WSSS','CGK/WIII',74,100,2683,''],
+['TGW487','9V-TNC',A20N,'IPH/WMKI','SIN/WSSS',53,100,2262,''],
+['TGW486','9V-TNC',A20N,'SIN/WSSS','IPH/WMKI',47,100,1721,''],
+['SIA351','9V-SJC',A350,'CPH/EKCH','SIN/WSSS',713,100,19346,''],
+['SIA352','9V-SJC',A350,'SIN/WSSS','CPH/EKCH',771,100,16214,''],
+['SIA965','9V-SWM',B77W,'CGK/WIII','SIN/WSSS',72,100,3315,''],
+['SIA964','9V-SWM',B77W,'SIN/WSSS','CGK/WIII',78,100,2757,''],
+['SIA276','9V-SCR',B78X,'ADL/YPAD','SIN/WSSS',400,100,10010,''],
+['SIA277','9V-SCR',B78X,'SIN/WSSS','ADL/YPAD',349,100,7107,''],
+['SIA252','9V-MBN',B738,'DRW/YPDN','SIN/WSSS',245,100,6112,''],
+['SIA251','9V-MBN',B738,'SIN/WSSS','DRW/YPDN',268,100,6025,''],
+['SIA615','9V-MBN',B738,'PUS/RKPK','SIN/WSSS',334,100,9859,''],
+['SIA616','9V-MBN',B738,'SIN/WSSS','PUS/RKPK',344,100,8097,''],
+['SIA951','9V-SHJ',A350,'CGK/WIII','SIN/WSSS',75,100,2705,''],
+['SIA968','9V-SHJ',A350,'SIN/WSSS','CGK/WIII',80,100,2409,''],
+['SIA141','9V-MBN',B738,'PEN/WMKP','SIN/WSSS',58,100,2965,''],
+['SIA142','9V-MBN',B738,'SIN/WSSS','PEN/WMKP',63,100,2428,''],
+['SIA147','9V-MBJ',B738,'BWN/WBSB','SIN/WSSS',106,95,6462,''],
+['THA669','HS-TKZ',B77W,'CAN/ZGGG','BKK/VTBS',137,100,5039,''],
+['THA668','HS-TKZ',B77W,'BKK/VTBS','CAN/ZGGG',145,100,5165,''],
+['THA615','HS-TKQ',B77W,'PEK/ZBAA','BKK/VTBS',263,100,7546,''],
+['THA614','HS-TKQ',B77W,'BKK/VTBS','PEK/ZBAA',240,100,5895,''],
+['THA322','HS-TQO',B788,'DAC/VGHS','BKK/VTBS',129,95,4583,''],
+['THA321','HS-TQO',B788,'BKK/VTBS','DAC/VGHS',133,100,3829,''],
+['SIA148','9V-MBJ',B738,'SIN/WSSS','BWN/WBSB',108,99,3358,''],
+['SIA953','9V-SWM',B77W,'CGK/WIII','SIN/WSSS',78,100,2444,''],
+['SIA950','9V-SWM',B77W,'SIN/WSSS','CGK/WIII',110,100,3410,''],
+['SIA721','9V-SHE',A350,'BKK/VTBS','SIN/WSSS',116,100,3532,''],
+['THA268','HS-TXE',A320,'HDY/VTSS','BKK/VTBS',79,100,3188,''],
+['THA267','HS-TXE',A320,'BKK/VTBS','HDY/VTSS',63,100,2457,''],
+['THA47','HS-TXE',A320,'KKC/VTUK','BKK/VTBS',45,100,2573,''],
+['THA46','HS-TXE',A320,'BKK/VTBS','KKC/VTUK',45,100,2105,''],
+['THA3','HS-TXE',A320,'UTH/VTUD','BKK/VTBS',51,100,2779,''],
+['THA2','HS-TXE',A320,'BKK/VTBS','UTH/VTUD',48,100,2105,''],
+['THA565','HS-TXE',A320,'HAN/VVNB','BKK/VTBS',89,100,3728,''],
+['THA564','HS-TXE',A320,'BKK/VTBS','HAN/VVNB',93,100,3075,''],
+['THA338','HS-TEW',A330,'MAA/VOMM','BKK/VTBS',189,100,6246,''],
+['THA337','HS-TEW',A330,'BKK/VTBS','MAA/VOMM',166,100,4186,''],
+['THA137','HS-TXE',A320,'CEI/VTCT','BKK/VTBS',65,100,3048,''],
+['THA136','HS-TXE',A320,'BKK/VTBS','CEI/VTCT',68,100,2150,''],
+['THA639','HS-THK',A350,'HKG/VHHH','BKK/VTBS',135,100,3796,''],
+['THA638','HS-THK',A350,'BKK/VTBS','HKG/VHHH',135,100,3903,''],
+['THA937','HS-THL',A350,'AMS/EHAM','BKK/VTBS',632,100,17068,''],
+['THA936','HS-THL',A350,'BKK/VTBS','AMS/EHAM',683,100,14613,''],
+['THA955','HS-THL',A350,'OSL/ENGM','BKK/VTBS',651,95,17021,''],
+['THA954','HS-THL',A350,'BKK/VTBS','OSL/ENGM',690,100,15017,''],
+['THA29','HS-TXE',A320,'UBP/VTUU','BKK/VTBS',49,100,2734,''],
+['THA28','HS-TXE',A320,'BKK/VTBS','UBP/VTUU',46,100,2043,''],
+['THA613','HB-IHE',A350,'KMG/ZPPP','BKK/VTBS',107,100,4181,''],
+['THA612','HB-IHE',A350,'BKK/VTBS','KMG/ZPPP',109,100,2495,''],
+['THA326','HS-THY',A350,'BLR/VOBL','BKK/VTBS',210,100,6196,''],
+['THA325','HS-THY',A350,'BKK/VTBS','BLR/VOBL',173,100,4670,''],
+['THA683','HS-THE',A350,'HND/RJTT','BKK/VTBS',332,100,9804,''],
+['THA682','HS-THE',A350,'BKK/VTBS','HND/RJTT',333,100,7875,''],
+['THA665','HS-THX',A350,'PVG/ZSPD','BKK/VTBS',212,100,6638,''],
+['THA664','HS-THX',A350,'BKK/VTBS','PVG/ZSPD',239,100,5988,''],
+['THA404','HS-THO',A350,'SIN/WSSS','BKK/VTBS',120,100,3613,''],
+['SIA228','9V-SKN',A388,'MEL/YMML','SIN/WSSS',433,100,9357,''],
+['SIA237','9V-SKN',A388,'SIN/WSSS','MEL/YMML',383,100,8834,''],
+['SIA721','9V-SHG',A350,'BKK/VTBS','SIN/WSSS',111,100,3915,''],
+['SIA722','9V-SHG',A350,'SIN/WSSS','BKK/VTBS',116,100,3091,''],
+['SIA214','9V-SHH',A350,'PER/YPPH','SIN/WSSS',298,100,8973,''],
+['SIA223','9V-SHH',A350,'SIN/WSSS','PER/YPPH',270,100,5771,''],
+['SIA517','9V-SHS',A350,'CCU/VECC','SIN/WSSS',214,100,6683,''],
+['SIA516','9V-SHS',A350,'SIN/WSSS','CCU/VECC',207,100,5352,''],
+['SIA303','9V-SMR',A350,'BRU/EBBR','SIN/WSSS',717,100,19440,''],
+['SIA304','9V-SMR',A350,'SIN/WSSS','BRU/EBBR',739,100,15511,''],
+['SIA191','9V-SHG',A350,'HAN/VVNB','SIN/WSSS',173,100,5600,''],
+['SIA192','9V-SHG',A350,'SIN/WSSS','HAN/VVNB',175,100,4715,''],
+['SIA927','9V-MBG',B738,'SUB/WARR','SIN/WSSS',116,100,3998,''],
+['SIA926','9V-MBG',B738,'SIN/WSSS','SUB/WARR',115,100,3502,''],
+['TGW835','9V-NCL',A21N,'OKA/ROAH','SIN/WSSS',275,100,8001,''],
+['TGW834','9V-NCL',A21N,'SIN/WSSS','OKA/ROAH',284,100,6696,''],
+['TGW9893','9V-TNM',A20N,'ATQ/VIAR','SIN/WSSS',325,100,15406,''],
+['TGW9395','9V-TNM',A20N,'TLS/LFBO','ATQ/VIAR',428,100,19432,''],
+['SIA967','9V-SHE',A350,'CGK/WIII','SIN/WSSS',80,100,3194,''],
+['SIA966','9V-SHE',A350,'SIN/WSSS','CGK/WIII',80,100,1958,''],
+['SIA232','9V-SKR',A388,'SYD/YSSY','SIN/WSSS',468,100,10469,''],
+['SIA231','9V-SKV',A388,'SIN/WSSS','SYD/YSSY',405,100,9313,''],
+['SIA963','9V-SMM',A350,'CGK/WIII','SIN/WSSS',78,100,2293,''],
+['SIA962','9V-SMM',A350,'SIN/WSSS','CGK/WIII',80,100,2444,''],
+['TGW61','9V-OFI',B788,'VIE/LOWW','SIN/WSSS',651,100,31512,''],
+['TGW60','9V-OFI',B788,'SIN/WSSS','VIE/LOWW',691,95,14064,''],
+['SIA655','9V-SCH',B78X,'FUK/RJFF','SIN/WSSS',315,100,7512,''],
+['THA9845','HS-TQO',B788,'CAN/ZGGG','BKK/VTBS',119,100,6154,''],
+['SIA656','9V-SCH',B78X,'SIN/WSSS','FUK/RJFF',339,100,7617,''],
+['TGW241','9V-TNC',A20N,'SRG/WAHS','SIN/WSSS',102,100,3296,''],
+['TGW240','9V-TNC',A20N,'SIN/WSSS','SRG/WAHS',107,100,3052,''],
+['SIA212','9V-SWK',B77W,'SYD/YSSY','SIN/WSSS',474,100,13353,''],
+['SIA211','9V-SWK',B77W,'SIN/WSSS','SYD/YSSY',391,100,8762,''],
+['SIA387','9V-SML',A350,'BCN/LEBL','SIN/WSSS',724,99,19441,''],
+['SIA388','9V-SML',A350,'SIN/WSSS','BCN/LEBL',790,100,17003,''],
+['SIA298','9V-SMF',A350,'CHC/NZCH','SIN/WSSS',627,100,16676,''],
+['SIA297','9V-SMF',A350,'SIN/WSSS','CHC/NZCH',518,100,11304,''],
+['SIA246','9V-SHO',A350,'BNE/YBBN','SIN/WSSS',439,100,12490,''],
+['SIA245','9V-SHO',A350,'SIN/WSSS','BNE/YBBN',426,99,9339,''],
+['TGW639','9V-NCF',A21N,'BKK/VTBS','SIN/WSSS',113,100,6356,''],
+['THA462','HS-THO',A350,'MEL/YMML','BKK/VTBS',504,100,14006,''],
+['THA461','HS-THO',A350,'BKK/VTBS','MEL/YMML',480,100,10749,''],
+['THA971','HS-TKY',B77W,'ZRH/LSZH','BKK/VTBS',586,100,16040,''],
+['THA970','HS-TKY',B77W,'BKK/VTBS','ZRH/LSZH',660,100,14351,''],
+['THA440','HS-TXE',A320,'DPS/WADD','BKK/VTBS',238,100,7456,''],
+['THA439','HS-TXE',A320,'BKK/VTBS','DPS/WADD',233,100,5873,''],
+['THA416','HS-TWC',B789,'KUL/WMKK','BKK/VTBS',101,99,3448,''],
+['THA415','HS-TWC',B789,'BKK/VTBS','KUL/WMKK',97,94,2733,''],
+['THA242','HS-TXE',A320,'KBV/VTSG','BKK/VTBS',63,100,3096,''],
+['THA241','HS-TXE',A320,'BKK/VTBS','KBV/VTSG',60,100,2405,''],
+['THA352','HS-TXE',A320,'BOM/VABB','BKK/VTBS',237,100,7250,''],
+['THA351','HS-TXE',A320,'BKK/VTBS','BOM/VABB',229,100,5790,''],
+['THA557','HS-TXE',A320,'SGN/VVTS','BKK/VTBS',66,100,2965,''],
+['THA556','HS-TXE',A320,'BKK/VTBS','SGN/VVTS',74,100,2560,''],
+['THA673','HS-TKQ',B77W,'KIX/RJBB','BKK/VTBS',293,100,8768,''],
+['THA672','HS-TKQ',B77W,'BKK/VTBS','KIX/RJBB',301,100,7119,''],
+['THA901','HS-THM',A350,'IST/LTFM','BKK/VTBS',482,100,13554,''],
+['THA900','HS-THM',A350,'BKK/VTBS','IST/LTFM',558,100,11864,''],
+['THA653','HS-THF',A350,'ICN/RKSI','BKK/VTBS',298,100,8710,''],
+['THA652','HS-THF',A350,'BKK/VTBS','ICN/RKSI',287,100,6646,''],
+['THA476','HS-THO',A350,'SYD/YSSY','BKK/VTBS',491,100,13549,''],
+['THA475','HS-THO',A350,'BKK/VTBS','SYD/YSSY',506,100,11186,''],
+['THA625','HS-TXE',A320,'MNL/RPLL','BKK/VTBS',172,100,5954,''],
+['THA9230','HS-TOF',A21X,'XFW/EDHI','ASB/UTAA',312,100,14514,''],
+['EVA62','B-17802',B78X,'VIE/LOWW','BKK/VTBS',562,95,11918,''],
+['EVA61','B-17802',B78X,'BKK/VTBS','VIE/LOWW',624,95,12786,''],
+['THA624','HS-TXE',A320,'BKK/VTBS','MNL/RPLL',181,100,6140,''],
+['THA121','HS-TXE',A320,'CNX/VTCC','BKK/VTBS',59,100,2714,''],
+['THA120','HS-TXE',A320,'BKK/VTBS','CNX/VTCC',56,99,2236,''],
+['THA218','HS-TWC',B789,'HKT/VTSP','BKK/VTBS',64,99,2870,''],
+['THA217','HS-TWC',B789,'BKK/VTBS','HKT/VTSP',56,98,1107,''],
+['THA316','HS-TEO',A330,'DEL/VIDP','BKK/VTBS',219,100,6959,''],
+['THA315','HS-TEO',A330,'BKK/VTBS','DEL/VIDP',226,100,5310,''],
+['THA677','HS-TTC',B77W,'NRT/RJAA','BKK/VTBS',339,100,7836,''],
+['THA635','HS-THX',A350,'TPE/RCTP','BKK/VTBS',189,100,5578,''],
+['THA634','HS-THX',A350,'BKK/VTBS','TPE/RCTP',182,100,4546,''],
+['THA402','HS-TEO',A330,'SIN/WSSS','BKK/VTBS',122,100,7284,''],
+['SIA391','9V-SMT',A350,'IST/LTFM','SIN/WSSS',589,100,15860,''],
+['SIA392','9V-SMT',A350,'SIN/WSSS','IST/LTFM',635,100,13153,''],
+['SIA965','9V-SWY',B77W,'CGK/WIII','SIN/WSSS',78,100,3450,''],
+['SIA964','9V-SWY',B77W,'SIN/WSSS','CGK/WIII',80,100,2803,''],
+['THA401','HS-TEO',A330,'BKK/VTBS','SIN/WSSS',115,100,3469,''],
+['SIA712','9V-SCE',B78X,'SIN/WSSS','BKK/VTBS',114,100,2546,''],
+['SIA25','9V-SWZ',B77W,'FRA/EDDF','SIN/WSSS',697,100,15034,''],
+['SIA25','9V-SWZ',B77W,'JFK/KJFK','FRA/EDDF',417,100,9322,''],
+['SIA26','9V-SWZ',B77W,'FRA/EDDF','JFK/KJFK',466,100,10023,''],
+['SIA26','9V-SWZ',B77W,'SIN/WSSS','FRA/EDDF',742,100,15874,''],
+['SIA423','9V-SKQ',A388,'BOM/VABB','SIN/WSSS',282,100,7399,''],
+['SIA424','9V-SKQ',A388,'SIN/WSSS','BOM/VABB',279,100,6482,''],
+['SIA365','9V-SMG',A350,'FCO/LIRF','SIN/WSSS',689,100,14993,''],
+['TGW813','9V-TNF',A20N,'CJU/RKPC','SIN/WSSS',355,100,16248,''],
+['TGW812','9V-TNC',A20N,'SIN/WSSS','CJU/RKPC',301,100,6529,''],
+['SIA966','9V-SHQ',A350,'SIN/WSSS','CGK/WIII',76,100,2439,''],
+['SIA509','9V-SHN',A350,'BLR/VOBL','SIN/WSSS',240,100,7506,''],
+['SIA508','9V-SHN',A350,'SIN/WSSS','BLR/VOBL',232,100,5821,''],
+['SIA366','9V-SMG',A350,'SIN/WSSS','FCO/LIRF',743,100,15854,''],
+['SIA711','9V-SHR',A350,'BKK/VTBS','SIN/WSSS',117,100,3336,''],
+['THA320','HS-TEW',A330,'KTM/VNKT','BKK/VTBS',167,100,4346,''],
+['THA319','HS-TEW',A330,'BKK/VTBS','KTM/VNKT',209,94,4656,''],
+['THA911','HS-TTC',B77W,'LHR/EGLL','BKK/VTBS',622,100,16580,''],
+['THA910','HS-TTC',B77W,'BKK/VTBS','LHR/EGLL',755,100,16239,''],
+['THA639','HS-TKZ',B77W,'HKG/VHHH','BKK/VTBS',134,100,4850,''],
+['THA638','HS-TKZ',B77W,'BKK/VTBS','HKG/VHHH',133,100,3849,''],
+['THA414','HS-THZ',A350,'SIN/WSSS','BKK/VTBS',113,100,6360,''],
+['THA413','HS-THQ',A350,'BKK/VTBS','SIN/WSSS',112,100,2745,''],
+['THA408','HS-TQF',B788,'SIN/WSSS','BKK/VTBS',111,100,6250,''],
+['SIA713','9V-SCZ',B78X,'BKK/VTBS','SIN/WSSS',110,100,3118,''],
+['THA410','HS-TKP',B77W,'SIN/WSSS','BKK/VTBS',111,100,6860,''],
+['SIA967','9V-SHG',A350,'CGK/WIII','SIN/WSSS',73,100,3328,''],
+['SIA966','9V-SHG',A350,'SIN/WSSS','CGK/WIII',83,100,2575,''],
+['SIA915','9V-SCI',B78X,'MNL/RPLL','SIN/WSSS',180,100,5639,''],
+['SIA918','9V-SCI',B78X,'SIN/WSSS','MNL/RPLL',170,100,4549,''],
+['TGW491','9V-TNC',A20N,'BKI/WBKK','SIN/WSSS',115,100,4029,''],
+['TGW490','9V-TNC',A20N,'SIN/WSSS','BKI/WBKK',114,100,3031,''],
+['SIA995','9V-MBS',B738,'KNO/WIMM','SIN/WSSS',62,100,2514,''],
+['SIA994','9V-MBS',B738,'SIN/WSSS','KNO/WIMM',64,100,1380,''],
+['THA433','HS-TEW',A330,'BKK/VTBS','CGK/WIII',187,100,4577,''],
+['THA683','HS-TTC',B77W,'HND/RJTT','BKK/VTBS',370,100,8556,''],
+['THA642','HS-THM',A350,'BKK/VTBS','NRT/RJAA',309,100,6580,''],
+['THA436','HS-THM',A350,'CGK/WIII','BKK/VTBS',176,100,4287,''],
+['SIA631','9V-SWQ',B77W,'HND/RJTT','SIN/WSSS',430,100,10214,''],
+['SIA636','9V-SWQ',B77W,'SIN/WSSS','HND/RJTT',338,100,6643,''],
+['SIA807','9V-SWG',B77W,'PEK/ZBAA','SIN/WSSS',338,100,8299,''],
+['SIA802','9V-SWG',B77W,'SIN/WSSS','PEK/ZBAA',328,100,6472,''],
+['SIA607','9V-SDC',B78X,'ICN/RKSI','SIN/WSSS',377,100,8256,''],
+['SIA608','9V-SDC',B78X,'SIN/WSSS','ICN/RKSI',318,95,5866,''],
+['SIA177','9V-SHS',A350,'SGN/VVTS','SIN/WSSS',100,100,2674,''],
+['SIA178','9V-SHG',A350,'SIN/WSSS','SGN/VVTS',100,100,2278,''],
+['SIA951','9V-SWG',B77W,'CGK/WIII','SIN/WSSS',72,100,2688,''],
+['SIA968','9V-SWG',B77W,'SIN/WSSS','CGK/WIII',72,100,2194,''],
+['TGW499','9V-TNC',A20N,'PEN/WMKP','SIN/WSSS',63,100,1934,''],
+['TGW498','9V-TNC',A20N,'SIN/WSSS','PEN/WMKP',54,100,1755,''],
+['SIA7821','9V-SFO',B744F,'CAN/ZGGG','SIN/WSSS',214,93,5425,''],
+['SIA7820','9V-SFO',B744F,'SIN/WSSS','CAN/ZGGG',200,100,4068,''],
+['SIA7297','9V-SFO',B744F,'MEL/YMML','SIN/WSSS',413,100,7888,''],
+['SIA7297','9V-SFO',B744F,'AKL/NZAA','MEL/YMML',219,94,3958,''],
+['SIA7298','9V-SFO',B744F,'SYD/YSSY','AKL/NZAA',145,100,3322,''],
+['SIA7298','9V-SFO',B744F,'SIN/WSSS','SYD/YSSY',429,100,7848,''],
+['SIA965','9V-SWM',B77W,'CGK/WIII','SIN/WSSS',94,93,3006,''],
+['SIA964','9V-SWM',B77W,'SIN/WSSS','CGK/WIII',78,100,2301,''],
+['SIA7973','9V-SFO',B744F,'BOM/VABB','SIN/WSSS',278,100,5388,''],
+['SIA7372','9V-SFO',B744F,'SIN/WSSS','MAA/VOMM',208,100,3508,''],
+['TGW435','9V-TNC',A20N,'KCH/WBGG','SIN/WSSS',63,100,2266,''],
+['TGW434','9V-TNC',A20N,'SIN/WSSS','KCH/WBGG',65,100,2025,''],
+['SIA403','9V-SKQ',A388,'DEL/VIDP','SIN/WSSS',283,100,7165,''],
+['SIA406','9V-SKQ',A388,'SIN/WSSS','DEL/VIDP',318,100,5969,''],
+['SIA851','9V-SCN',B78X,'CAN/ZGGG','SIN/WSSS',204,100,4803,''],
+['SIA850','9V-SCN',B78X,'SIN/WSSS','CAN/ZGGG',202,100,4374,''],
+['SIA207','9V-SMJ',A350,'SIN/WSSS','MEL/YMML',404,100,7742,''],
+['SIA305','9V-SNA',B77W,'LHR/EGLL','SIN/WSSS',736,100,16423,''],
+['SIA306','9V-SNA',B77W,'SIN/WSSS','LHR/EGLL',808,100,14475,''],
+['SIA961','9V-SMK',A350,'CGK/WIII','SIN/WSSS',74,100,2809,''],
+['SIA960','9V-SMK',A350,'SIN/WSSS','CGK/WIII',76,100,2105,''],
+['SIA495','9V-SWO',B77W,'DXB/OMDB','SIN/WSSS',416,100,9743,''],
+['SIA494','9V-SWO',B77W,'SIN/WSSS','DXB/OMDB',414,100,7913,''],
+['SIA883','9V-SHV',A350,'HKG/VHHH','SIN/WSSS',205,100,5531,''],
+['SIA882','9V-SHV',A350,'SIN/WSSS','HKG/VHHH',193,100,4232,''],
+['SIA713','9V-SDC',B78X,'BKK/VTBS','SIN/WSSS',116,100,3394,''],
+['SIA714','9V-SDC',B78X,'SIN/WSSS','BKK/VTBS',115,100,2918,''],
+['SIA967','9V-SMR',A350,'CGK/WIII','SIN/WSSS',73,100,1708,''],
+['SIA966','9V-SMR',A350,'SIN/WSSS','CGK/WIII',75,100,1496,''],
+['SIA965','9V-SWJ',B77W,'CGK/WIII','SIN/WSSS',71,100,1479,''],
+['SIA964','9V-SWJ',B77W,'SIN/WSSS','CGK/WIII',74,100,2239,''],
+['SIA833','9V-SWT',B77W,'PVG/ZSPD','SIN/WSSS',323,100,7979,''],
+['SIA830','9V-SWT',B77W,'SIN/WSSS','PVG/ZSPD',266,100,5423,''],
+['SIA303','9V-SMS',A350,'BRU/EBBR','SIN/WSSS',712,100,16623,''],
+['SIA304','9V-SMS',A350,'SIN/WSSS','BRU/EBBR',790,100,18218,''],
+['SIA965','9V-SWZ',B77W,'CGK/WIII','SIN/WSSS',74,100,2786,''],
+['SIA964','9V-SWZ',B77W,'SIN/WSSS','CGK/WIII',74,100,2244,''],
+['SIA121','9V-SHE',A350,'KUL/WMKK','SIN/WSSS',40,100,2084,''],
+['SIA126','9V-SHE',A350,'SIN/WSSS','KUL/WMKK',40,100,1669,''],
+['SIA965','9V-SWB',B77W,'CGK/WIII','SIN/WSSS',78,100,2741,''],
+['SIA964','9V-SWB',B77W,'SIN/WSSS','CGK/WIII',78,100,2232,''],
+['SIA963','9V-SWH',B77W,'CGK/WIII','SIN/WSSS',70,100,2710,''],
+['SIA962','9V-SWH',B77W,'SIN/WSSS','CGK/WIII',79,100,2326,''],
+['SIA731','9V-MBF',B738,'HKT/VTSP','SIN/WSSS',96,98,3206,''],
+['SIA732','9V-MBF',B738,'SIN/WSSS','HKT/VTSP',81,98,2286,''],
+['SIA631','9V-SWR',B77W,'HND/RJTT','SIN/WSSS',394,100,15136,''],
+['SIA12','9V-SWM',B77W,'NRT/RJAA','LAX/KLAX',571,100,10517,''],
+['SIA12','9V-SWM',B77W,'SIN/WSSS','NRT/RJAA',357,100,6964,''],
+['SIA24','9V-SGD',A35U,'SIN/WSSS','JFK/KJFK',1033,100,17849,''],
+['SIA945','9V-SHU',A350,'DPS/WADD','SIN/WSSS',136,100,4090,''],
+['SIA944','9V-SHU',A350,'SIN/WSSS','DPS/WADD',141,100,3091,''],
+['SIA282','9V-SMN',A350,'AKL/NZAA','SIN/WSSS',577,100,10420,''],
+['SIA479','9V-SMM',A350,'JNB/FAOR','SIN/WSSS',591,100,10280,''],
+['SIA479','9V-SMM',A350,'CPT/FACT','JNB/FAOR',91,100,2205,''],
+['SIA478','9V-SMM',A350,'JNB/FAOR','CPT/FACT',103,100,2732,''],
+['SIA281','9V-SMN',A350,'SIN/WSSS','AKL/NZAA',550,100,9714,''],
+['SIA431','9V-SMP',A350,'MLE/VRMM','SIN/WSSS',261,100,6640,''],
+['SIA432','9V-SMP',A350,'SIN/WSSS','MLE/VRMM',241,100,5019,''],
+['SIA226','9V-SDB',B78X,'PER/YPPH','SIN/WSSS',278,100,7053,''],
+['SIA223','9V-SDB',B78X,'SIN/WSSS','PER/YPPH',274,100,5544,''],
+['SIA335','9V-SWL',B77W,'CDG/LFPG','SIN/WSSS',703,100,15895,''],
+['SIA336','9V-SWL',B77W,'SIN/WSSS','CDG/LFPG',826,100,14776,''],
+['SIA27','9V-SJF',A350,'SEA/KSEA','SIN/WSSS',995,100,21449,''],
+['SIA28','9V-SJF',A350,'SIN/WSSS','SEA/KSEA',795,100,14254,'']
+].map(function(r){return{f:r[0],t:r[1],m:r[2],d:r[3],a:r[4],n:r[5],s:r[6],p:r[7],dt:r[8]}});
+
+var added=[];try{added=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(added))}catch(e){}}
+function key(r){return[r.f,r.d,r.a,r.n,r.s,r.p].join('|')}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+function std(m){
+  var x;
+  if((x=m.match(/A(\d{3})-(\d{1,2})(\d{2})(N|NX)?(ULR)?/)))return 'A'+x[1]+(x[4]?'neo':'-'+x[2]+'00')+(x[5]||'');
+  if((x=m.match(/\b(7\d7)-(\d)\s*MAX/i)))return x[1]+' MAX '+x[2];
+  if((x=m.match(/\b(7\d7)-(\d)([A-Z0-9]{2})\s*(\(?ER\)?|F\b)?/)))return x[1]+'-'+x[2]+'00'+(x[4]?(x[4]=='F'?'F':'ER'):'');
+  return m.replace(/^(Airbus|Boeing|Embraer)\s+/i,'').replace(/\s*Dreamliner/i,'').replace(/\s+/g,' ').trim();
+}
+function icao(x){return x.split('/').pop()}
+function apn(x){var i=icao(x);return NAMES[i]||x.split('/')[0]}
+function pad(n){return n<10?'0'+n:''+n}
+function hm(m){return Math.floor(m/60)+'h '+pad(m%60)+'m'}
+function num(n){return Math.round(n).toLocaleString('en-US')}
+
+function parse(text){
+  text=text.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1');
+  var out=[];
+  (/Flight Analysis/i.test(text)?text.split(/Flight Analysis/i):text.split(/\n(?=\s*[A-Z]{2,3}\d{1,4}\s)/)).forEach(function(c){
+    var f=c.match(/\b([A-Z]{2,3}\d{1,4})\b/);
+    var ap=[],re=/\b([A-Z]{3})\/([A-Z]{4})\b/g,m;
+    while((m=re.exec(c)))ap.push(m);
+    var du=c.match(/\b(\d{1,3}):([0-5]\d)\b/);
+    if(!f||ap.length<2||!du)return;
+    var rest=c.slice(du.index+du[0].length);
+    var sc=rest.match(/(\d+)\s*%/),pt=rest.match(/%\s*([\d,]+)/);
+    var tail=c.match(/\b([A-Z0-9]{1,2}-[A-Z0-9]{3,4}?)(?=Airbus|Boeing|Embraer|Bombardier|ATR|De Havilland|Canadair|McDonnell|\s)/);
+    var mod=c.match(/((?:Airbus|Boeing|Embraer|Bombardier|ATR|De Havilland|Canadair|McDonnell)[^\t\n\r]*)/);
+    out.push({f:f[1],t:tail?tail[1]:'',m:mod?mod[1].trim():'Unknown aircraft',d:ap[0][0],a:ap[1][0],n:+du[1]*60+ +du[2],s:sc?+sc[1]:0,p:pt?+pt[1].replace(/,/g,''):0});
+  });
+  return out;
+}
+
+function dist(a,b){
+  var p=COORD[icao(a)],q=COORD[icao(b)];if(!p||!q)return null;
+  var r=Math.PI/180,dl=(q[0]-p[0])*r,dn=(q[1]-p[1])*r;
+  var x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(p[0]*r)*Math.cos(q[0]*r)*Math.sin(dn/2)*Math.sin(dn/2);
+  return 12742*Math.asin(Math.sqrt(x));
+}
+
+function topN(map,n){
+  return Object.keys(map).map(function(k){return[k,map[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,n);
+}
+
+function stats(){
+  var fl=SEED.concat(added),S={n:fl.length,min:0,km:0,unk:0,pts:0,scSum:0,scN:0,ap:{},ac:{},al:{},mo:{},mm:{},long:fl[0]};
+  fl.forEach(function(r){
+    S.min+=r.n;
+    S.pts+=(r.p||0);
+    if(r.s>0){S.scSum+=r.s;S.scN++;}
+    var k=dist(r.d,r.a);
+    if(k===null)S.unk++;else S.km+=k;
+    [r.d,r.a].forEach(function(x){
+      var i=icao(x);
+      S.ap[i]=(S.ap[i]||0)+1;
+      if(!S.ap.__l)S.ap.__l={};
+      S.ap.__l[i]=x;
+    });
+    S.ac[std(r.m)]=(S.ac[std(r.m)]||0)+1;
+    S.mm[std(r.m)]=(S.mm[std(r.m)]||0)+r.n;
+    var c=r.f.replace(/\d+$/,'');
+    S.al[c]=(S.al[c]||0)+1;
+    S.mo[c]=(S.mo[c]||0)+r.n;
+    if(r.n>S.long.n)S.long=r;
+  });
+  S.lab=S.ap.__l||{};
+  delete S.ap.__l;
+  S.uniqAp=Object.keys(S.ap).length;
+  S.avgScore=S.scN? (S.scSum/S.scN).toFixed(1) : '—';
+  return S;
+}
+
+function list(items,fmt){
+  var mx=items.length?items[0][1]:1;
+  return '<div class="bars">'+items.map(function(it){
+    return '<div class="row"><span>'+fmt(it[0])+'</span><div class="bar"><i style="width:'+(it[1]/mx*100)+'%"></i></div><b class="val">'+it[1]+'</b></div>';
+  }).join('')+'</div>';
+}
+
+function slides(){
+  var S=stats(),H=[],km=S.km,ap=topN(S.ap,5),ac=topN(S.ac,4),al=topN(S.al,4),L=S.long;
+  var a1=ap[0],c1=ac[0],l1=al[0];
+  var ah=topN(S.mm,1)[0],ahl=topN(S.mo,1)[0];
+  var an=function(c){return AIRLINES[c]||c};
+  var earth=km/40075;
+  var hrs=Math.round(S.min/60);
+
+  // 1. Welcome Slide
+  H.push([270,
+    '<div class="plane-badge" aria-hidden="true">'+
+      '<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>'+
+    '</div>'+
+    '<p class="k">Star Alliance Virtual</p>'+
+    '<p class="mid">Your sim year, wrapped</p>'+
+    '<p class="sub">Relive every takeoff, cruise, and touchdown from your 2026 logbook.</p>'+
+    '<div class="pill-row">'+
+      '<span class="pill"><b>'+S.n+'</b> flights logged</span>'+
+      '<span class="pill"><b>'+S.uniqAp+'</b> airports visited</span>'+
+    '</div>'+
+    '<span class="hint">Tap right, swipe, or use arrow keys →</span>'
+  ]);
+
+  // 2. Total Hours Slide
+  H.push([288,
+    '<p class="k">Time in the cockpit</p>'+
+    '<p class="big" data-count="'+hrs+'">0</p>'+
+    '<p class="sub">hours flown across <b>'+S.n+' flights</b>.</p>'+
+    '<div class="pill-row">'+
+      '<span class="pill">Avg flight <b>'+hm(Math.round(S.min/S.n))+'</b></span>'+
+      '<span class="pill">Avg landing <b>'+S.avgScore+'%</b></span>'+
+    '</div>'
+  ]);
+
+  // 3. Total Distance Slide
+  H.push([308,
+    '<p class="k">Distance covered</p>'+
+    '<p class="big" data-count="'+Math.round(km)+'">0</p>'+
+    '<p class="sub">kilometres — that’s <b data-count="'+earth.toFixed(2)+'" data-dec="2">'+earth.toFixed(2)+'</b> <b>times around the Earth</b>.</p>'+
+    '<div class="pill-row">'+
+      '<span class="pill">Points earned <b>'+num(S.pts)+'</b></span>'+
+    '</div>'+
+    (S.unk?'<p style="color:var(--mut);font-size:13px;margin:0">('+S.unk+' flight'+(S.unk>1?'s':'')+' skipped: airport coordinates unavailable.)</p>':'')
+  ]);
+
+  // 4. Home Base & Top Airports
+  H.push([250,
+    '<p class="k">Your home base was</p>'+
+    '<p class="big">'+esc(icao(S.lab[a1[0]]))+'</p>'+
+    '<p class="sub"><b>'+esc(apn(S.lab[a1[0]]))+'</b> appeared in <b>'+a1[1]+' flights</b>. Your busiest airports:</p>'+
+    list(ap,function(k){return esc(S.lab[k].replace('/',' / '))})
+  ]);
+
+  // 5. Top Aircraft
+  H.push([328,
+    '<p class="k">Your most flown aircraft</p>'+
+    '<p class="mid">'+esc(c1[0])+'</p>'+
+    '<p class="sub"><b>'+c1[1]+' flight'+(c1[1]>1?'s':'')+'</b> logged in this type.</p>'+
+    list(ac,esc)
+  ]);
+
+  // 6. Top Airline
+  H.push([38,
+    '<p class="k">Your top airline</p>'+
+    '<p class="mid">'+esc(an(l1[0]))+'</p>'+
+    '<p class="sub"><b>'+l1[1]+' of '+S.n+' flights</b> ('+Math.round(l1[1]/S.n*100)+'%) flown as '+esc(l1[0])+'.</p>'+
+    list(al,function(k){return esc(an(k))})
+  ]);
+
+  // 7. Final 2026 Wrap Summary
+  H.push([270,
+    '<p class="mid" style="font-size:clamp(24px,6.5vw,34px)">That’s a wrap for 2026</p>'+
+    '<div class="grid">'+
+      '<div><b>'+num(S.min/60)+' hours</b><small>Flight time</small></div>'+
+      '<div><b>'+S.n+'</b><small>Total flights</small></div>'+
+      '<div><b>'+num(km)+' km</b><small>Distance flown</small></div>'+
+      '<div><b>'+esc(S.lab[a1[0]])+'</b><small>Top airport · '+a1[1]+' visits</small></div>'+
+      '<div><b>'+esc(ah[0])+'</b><small>Top aircraft · '+num(ah[1]/60)+' h</small></div>'+
+      '<div><b style="font-size:clamp(16px,4vw,20px)">'+esc(an(ahl[0]))+'</b><small>Top airline · '+num(ahl[1]/60)+' h</small></div>'+
+    '</div>'+
+    '<div class="long">'+
+      '<small>Longest flight</small>'+
+      '<b>'+hm(L.n)+'</b>'+
+      '<span>'+esc(an(L.f.replace(/\d+$/,'')))+' '+esc(L.f)+' · '+esc(apn(L.d))+' to '+esc(apn(L.a))+' aboard the '+esc(std(L.m))+'</span>'+
+    '</div>'
+  ]);
+
+  return H;
+}
+
+var H=[],cur=0;
+var sl=document.getElementById('slide');
+var st=document.getElementById('stage');
+var pg=document.getElementById('prog');
+var prevBtn=document.getElementById('prevBtn');
+var nextBtn=document.getElementById('nextBtn');
+
+function animateCounters(){
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  sl.querySelectorAll('[data-count]').forEach(function(el){
+    var target=parseFloat(el.getAttribute('data-count'));
+    var dec=parseInt(el.getAttribute('data-dec')||'0',10);
+    if(reduced || isNaN(target)){
+      el.textContent = dec ? target.toFixed(dec) : num(target);
+      return;
+    }
+    var dur=850, start=performance.now();
+    function tick(now){
+      var t=Math.min(1,(now-start)/dur);
+      var ease=1-Math.pow(1-t,3);
+      var val=target*ease;
+      el.textContent = dec ? val.toFixed(dec) : num(val);
+      if(t<1)requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+}
+
+function show(i){
+  cur=Math.max(0,Math.min(H.length-1,i));
+  st.style.setProperty('--h',H[cur][0]);
+  sl.innerHTML='<div class="main slide-in">'+H[cur][1]+'</div><div class="foot"><span>Logbook · 2026</span><span><b>'+(cur+1)+'</b> / '+H.length+'</span></div>';
+  pg.innerHTML=H.map(function(_,j){
+    return '<button class="seg '+(j<=cur?'on':'')+'" data-idx="'+j+'" aria-label="Go to slide '+(j+1)+'"><i></i></button>';
+  }).join('');
+  prevBtn.disabled = cur===0;
+  nextBtn.disabled = cur===H.length-1;
+  animateCounters();
+}
+
+function rebuild(){
+  H=slides();
+  show(Math.min(cur,H.length-1));
+}
+
+/* Progress Segment Click */
+pg.addEventListener('click',function(e){
+  var b=e.target.closest('.seg');
+  if(!b)return;
+  e.stopPropagation();
+  show(+b.getAttribute('data-idx'));
+});
+
+/* Desktop Arrows */
+prevBtn.addEventListener('click',function(e){e.stopPropagation();show(cur-1)});
+nextBtn.addEventListener('click',function(e){e.stopPropagation();show(cur+1)});
+
+/* Tap Left/Right on Stage */
+st.addEventListener('click',function(e){
+  if(e.target.closest('button')||e.target.closest('#ov'))return;
+  var r=st.getBoundingClientRect();
+  show(e.clientX-r.left<r.width*.32?cur-1:cur+1);
+});
+
+/* Keyboard Navigation */
+document.addEventListener('keydown',function(e){
+  if(document.getElementById('ov').classList.contains('on')){
+    if(e.key==='Escape')document.getElementById('ov').classList.remove('on');
+    return;
+  }
+  if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();show(cur+1);}
+  if(e.key==='ArrowLeft'){e.preventDefault();show(cur-1);}
+});
+
+/* Touch Swipe */
+var tx=null;
+st.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
+st.addEventListener('touchend',function(e){
+  if(tx===null)return;
+  var d=e.changedTouches[0].clientX-tx;
+  tx=null;
+  if(Math.abs(d)>55){show(d<0?cur+1:cur-1);}
+});
+
+/* Light / Dark Theme Toggle */
+var themeBtn=document.getElementById('themeBtn');
+var sunSvg='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+var moonSvg='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
+function currentTheme(){
+  var attr=document.documentElement.getAttribute('data-theme');
+  if(attr)return attr;
+  return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+}
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  themeBtn.innerHTML = t==='dark'?sunSvg:moonSvg;
+}
+try{
+  var savedTheme=localStorage.getItem(THEME_KEY);
+  applyTheme(savedTheme||currentTheme());
+}catch(e){applyTheme(currentTheme());}
+
+themeBtn.addEventListener('click',function(e){
+  e.stopPropagation();
+  var next=currentTheme()==='dark'?'light':'dark';
+  applyTheme(next);
+  try{localStorage.setItem(THEME_KEY,next)}catch(err){}
+});
+
+/* Add Flights Modal */
+var ov=document.getElementById('ov'),ta=document.getElementById('ta'),msg=document.getElementById('msg');
+function openOv(){msg.textContent='';ov.classList.add('on');ta.focus()}
+document.getElementById('add').onclick=function(e){e.stopPropagation();openOv()};
+document.getElementById('cl').onclick=function(){ov.classList.remove('on')};
+ov.addEventListener('click',function(e){if(e.target===ov)ov.classList.remove('on')});
+
+document.getElementById('go').onclick=function(){
+  var rows=parse(ta.value),have={};
+  SEED.concat(added).forEach(function(r){have[key(r)]=1});
+  var n=0;
+  rows.forEach(function(r){
+    if(!have[key(r)]){have[key(r)]=1;added.push(r);n++;}
+  });
+  save();ta.value='';
+  msg.textContent=rows.length
+    ?(n+' new flight'+(n===1?'':'s')+' added, '+(rows.length-n)+' already in your logbook.')
+    :'No flights found. Copy the whole table, including the Flight Analysis column.';
+  if(n){cur=0;rebuild();}
+};
+
+document.getElementById('rs').onclick=function(){
+  added=[];save();
+  msg.textContent='Added flights removed.';
+  cur=0;rebuild();
+};
+
+rebuild();
+</script>
+</body>
+</html>
