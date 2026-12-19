@@ -1316,7 +1316,7 @@ function animateCounters(){
 function show(i){
   cur=Math.max(0,Math.min(H.length-1,i));
   st.style.setProperty('--h',H[cur][0]);
-  sl.innerHTML='<div class="main slide-in">'+H[cur][1]+'</div><div class="foot"><span>Logbook · 2026</span><span><b>'+(cur+1)+'</b> / '+H.length+'</span></div>';
+  sl.innerHTML='<div class="main slide-in">'+H[cur][1]+'</div><div class="foot"><span><img class="brand-logo" src="https://images.vasystem.org/JS-VbREPM3tJNcOHMItk28cEmQGS_BVAhSOd9NRmAUY/rt:fill/g:sm/el:1/aHR0cHM6Ly9pbWFnZXMtc3RvcmFnZS52YXN5c3RlbS5vcmcvc3RhcmFsbGlhbmNldmlydHVhbC82ZC80MS82ZDQxNjgxNmEwNDQxZWMwMTRkY2JjNGNiNTBkNzc1Njg1Y2Y0YTQw" alt="Star Alliance Virtual" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\';"></span><span><b>'+(cur+1)+'</b> / '+H.length+'</span></div>';
   pg.innerHTML=H.map(function(_,j){
     return '<button class="seg '+(j<=cur?'on':'')+'" data-idx="'+j+'" aria-label="Go to slide '+(j+1)+'"><i></i></button>';
   }).join('');
